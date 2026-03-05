@@ -38,7 +38,7 @@ BASE_RESUME = r"""
 
 \newcommand{\contactInfo}{%
   \begin{center}
-    {\Large\textbf{Kyle McDermed}}\\\\
+    {\Large\textbf{Kyle McDermed}}\\
     \vspace{0.1em}
     \begin{tabular}{c c c c}
       Chicago, USA &
@@ -53,7 +53,7 @@ BASE_RESUME = r"""
 
 \newcommand{\job}[4]{%
   \item[]
-  \textbf{#1}\hfill #2\\\\
+  \textbf{#1}\hfill #2\\
   \textit{#3}
   \vspace{2pt}
   \begin{itemize}[topsep=0pt, itemsep=1pt]
@@ -211,10 +211,17 @@ def find_pdflatex():
     return None
 
 def sanitize_latex(latex):
-    """Fix Claude's most common LaTeX bug: 4 backslashes where LaTeX needs 2.
-    Causes fatal error: 'There's no line here to end'
-    """
-    return latex.replace('\\\\\\\\', '\\\\')
+    # 1. Remove Unicode non-breaking spaces (Claude loves these)
+    latex = latex.replace('\xa0', ' ')
+    
+    # 2. Fix the "4 backslash" bug
+    # This ensures that even if Claude sends \\\\, it's reduced to \\
+    latex = latex.replace('\\\\\\\\', '\\\\')
+    
+    # 3. Ensure double backslashes for line breaks don't have spaces between them
+    latex = re.sub(r'\\ \+', r'\\\\', latex)
+    
+    return latex
 
 def compile_latex_to_pdf(latex, out_path, status_cb=print):
     pdflatex = find_pdflatex()
@@ -937,7 +944,6 @@ refresh_metrics()
 display(HTML('<p class="section-lbl" style="font-family:monospace">📋 APPLICATION HISTORY</p>'))
 display(w_history_out)
 refresh_history()
-
 
 
 
